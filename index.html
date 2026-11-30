@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Слои</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #F6F4EF;
+            color: #2E3035;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+            padding-bottom: 200px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 24px;
+        }
+        
+        .header-left h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #2E3035;
+            margin-bottom: 4px;
+        }
+        
+        .header-left p {
+            font-size: 13px;
+            color: #8B8F98;
+        }
+        
+        .settings-btn {
+            width: 40px;
+            height: 40px;
+            background: #EFECE5;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+        
+        .settings-btn:active { transform: scale(0.95); }
+        
+        .settings-btn svg {
+            width: 20px;
+            height: 20px;
+            color: #8B8F98;
+        }
+        
+        .surface-banner {
+            background: #FFF5F3;
+            border-left: 3px solid #FF6B5E;
+            border-radius: 16px;
+            padding: 12px 16px;
+            margin-bottom: 24px;
+            display: none;
+        }
+        
+        .surface-banner.active { display: block; }
+        
+        .surface-banner p {
+            font-size: 13px;
+            font-weight: 500;
+            color: #FF6B5E;
+        }
+        
+        .stack-container {
+            position: relative;
+            width: 100%;
+            height: 450px;
+            margin-bottom: 100px;
+        }
+        
+        .card {
+            position: absolute;
+            width: 100%;
+            background: #FFFFFF;
+            border-radius: 28px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+            padding: 32px;
+            transition: all 280ms cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 40px;
+        }
+        
+        .card-icon { width: 24px; height: 24px; }
+        
+        .card-date {
+            font-size: 14px;
+            font-weight: 500;
+            color: #8B8F98;
+        }
+        
+        .card-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #2E3035;
+            margin-bottom: 12px;
+            line-height: 1.3;
+        }
+        
+        .card-subtitle {
+            font-size: 16px;
+            color: #8B8F98;
+            line-height: 1.5;
+            margin-bottom: 40px;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        
+        .card-action-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 22px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #FFFFFF;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .card-action-btn:active { transform: scale(0.95); }
+        
+        .btn-done { background: #35C6A3; }
+        .btn-later { background: #8B7CF6; }
+        
+        .empty-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            text-align: center;
+        }
+        
+        .empty-state.active { display: flex; }
+        
+        .empty-blob {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            opacity: 0.3;
+            margin-bottom: 32px;
+        }
+        
+        .empty-state h2 {
+            font-size: 20px;
+            font-weight: 500;
+            color: #2E3035;
+            margin-bottom: 8px;
+        }
+        
+        .empty-state p {
+            font-size: 14px;
+            color: #8B8F98;
+        }
+        
+        .add-btn {
+            position: fixed;
+            bottom: 140px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #2E3035 0%, #4A4D54 100%);
+            border: none;
+            border-radius: 24px;
+            padding: 14px 32px;
+            color: #FFFFFF;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(46,48,53,0.2);
+            z-index: 50;
+            transition: transform 0.2s;
+        }
+        
+        .add-btn:active { transform: translateX(-50%) scale(0.95); }
+        
+        .layers-nav {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #FFFFFF;
+            border-radius: 28px;
+            padding: 12px 16px;
+            display: flex;
+            gap: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            z-index: 100;
+        }
+        
+        .layer-tab {
+            width: 48px;
+            height: 48px;
+            border-radius: 20px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 280ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .layer-tab.active { background: #F6F4EF; }
+        
+        .layer-tab svg {
+            width: 24px;
+            height: 24px;
+            transition: all 280ms;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: flex-end;
+        }
+        
+        .modal.active { display: flex; }
+        
+        .modal-content {
+            background: #FFFFFF;
+            border-radius: 32px 32px 0 0;
+            padding: 32px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideUp 280ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        
+        .modal-content h2 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 16px;
+            background: #F6F4EF;
+            border: 2px solid transparent;
+            border-radius: 16px;
+            font-size: 16px;
+            color: #2E3035;
+            margin-bottom: 16px;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #FF6B5E;
+        }
+        
+        .layer-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .layer-chip {
+            padding: 10px 16px;
+            border-radius: 20px;
+            border: none;
+            background: #F6F4EF;
+            color: #8B8F98;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .layer-chip.active { color: #FFFFFF; }
+        
+        .save-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 500;
+            color: #FFFFFF;
+            cursor: pointer;
+            margin-top: 16px;
+        }
+        
+        .cancel-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 20px;
+            background: #F6F4EF;
+            color: #8B8F98;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        
+        .settings-section { margin-bottom: 24px; }
+        
+        .settings-section h3 {
+            font-size: 16px;
+            font-weight: 500;
+            color: #8B8F98;
+            margin-bottom: 12px;
+        }
+        
+        .settings-item {
+            background: #F6F4EF;
+            padding: 16px;
+            border-radius: 16px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .settings-item:active { background: #EFECE5; }
+        
+        .backup-item {
+            background: #F6F4EF;
+            padding: 16px;
+            border-radius: 16px;
+            margin-bottom: 8px;
+        }
+        
+        .backup-date {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .backup-info {
+            font-size: 12px;
+            color: #8B8F98;
+            margin-bottom: 12px;
+        }
+        
+        .backup-actions { display: flex; gap: 8px; }
+        
+        .backup-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        
+        .status-message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 20px;
+            background: #FFFFFF;
+            border-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 2000;
+            display: none;
+        }
+        
+        .status-message.active {
+            display: block;
+            animation: fadeIn 280ms;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="status-message" id="status"></div>
+    
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>Слои</h1>
+                <p>на устройстве · офлайн</p>
+            </div>
+            <button class="settings-btn" onclick="openSettings()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
+        </div>
+        
+        <div class="surface-banner" id="surface-banner">
+            <p id="surface-text"></p>
+        </div>
+        
+        <div class="stack-container" id="stack-container"></div>
+        
+        <div class="empty-state" id="empty-state">
+            <div class="empty-blob" id="empty-blob"></div>
+            <h2>Здесь спокойно</h2>
+            <p>Можно ничего не держать в голове</p>
+        </div>
+        
+        <button class="add-btn" onclick="openAddModal()">+ Запись</button>
+        
+        <div class="layers-nav">
+            <button class="layer-tab active" data-layer="urgent" onclick="switchLayer('urgent')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#FF6B5E" stroke-width="2">
+                    <circle cx="12" cy="12" r="3" fill="#FF6B5E"/>
+                    <circle cx="12" cy="12" r="6" stroke="#FF6B5E" opacity="0.4"/>
+                </svg>
+            </button>
+            <button class="layer-tab" data-layer="on_the_go" onclick="switchLayer('on_the_go')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#8B8F98" stroke-width="2">
+                    <path d="M3 12c0 0 4-4 9-4s9 4 9 4-4 4-9 4-9-4-9-4z"/>
+                </svg>
+            </button>
+            <button class="layer-tab" data-layer="context" onclick="switchLayer('context')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#8B8F98" stroke-width="2">
+                    <circle cx="8" cy="8" r="2"/>
+                    <circle cx="16" cy="8" r="2"/>
+                    <circle cx="12" cy="16" r="2"/>
+                </svg>
+            </button>
+            <button class="layer-tab" data-layer="buffer" onclick="switchLayer('buffer')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#8B8F98" stroke-width="2">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+    
+    <div class="modal" id="add-modal">
+        <div class="modal-content">
+            <h2>Новая запись</h2>
+            <input type="text" class="input-field" id="note-title" placeholder="Что нужно помнить?">
+            <textarea class="input-field" id="note-content" placeholder="Детали (необязательно)" rows="3"></textarea>
+            <div class="layer-selector" id="layer-selector">
+                <button class="layer-chip active" data-layer="urgent" style="background: #FF6B5E;">Сейчас</button>
+                <button class="layer-chip" data-layer="on_the_go">С собой</button>
+                <button class="layer-chip" data-layer="context">Контекст</button>
+                <button class="layer-chip" data-layer="buffer">Позже</button>
+            </div>
+            <button class="save-btn" onclick="saveNote()" style="background: #FF6B5E;">Сохранить</button>
+            <button class="cancel-btn" onclick="closeAddModal()">Отмена</button>
+        </div>
+    </div>
+    
+    <div class="modal" id="settings-modal">
+        <div class="modal-content">
+            <h2>Настройки</h2>
+            <div class="settings-section">
+                <h3>Резервные снимки</h3>
+                <div class="settings-item" onclick="createBackup()">Создать снимок</div>
+                <div class="settings-item" onclick="openBackupsList()">Восстановить из снимка</div>
+            </div>
+            <div class="settings-section">
+                <h3>Данные</h3>
+                <div class="settings-item" onclick="clearAllData()" style="color: #FF6B5E;">Удалить все данные</div>
+            </div>
+            <button class="cancel-btn" onclick="closeSettings()">Закрыть</button>
+        </div>
+    </div>
+    
+    <div class="modal" id="backups-modal">
+        <div class="modal-content">
+            <h2>Резервные снимки</h2>
+            <div id="backups-list"></div>
+            <button class="cancel-btn" onclick="closeBackupsList()">Закрыть</button>
+        </div>
+    </div>
+    
+    <script>
+        const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+        const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
+        
+        const LAYERS = {
+            urgent: { name: 'Сейчас', color: '#FF6B5E', bgColor: '#FFF5F3' },
+            on_the_go: { name: 'С собой', color: '#35C6A3', bgColor: '#F0FBF7' },
+            context: { name: 'Контекст', color: '#8B7CF6', bgColor: '#F5F3FF' },
+            buffer: { name: 'Позже', color: '#F4B45F', bgColor: '#FFF9F0' }
+        };
+        
+        let currentLayer = 'urgent';
+        let currentCardIndex = 0;
+        let deviceKey = null;
+        let selectedLayer = 'urgent';
+        
+        function init() {
+            loadDeviceKey();
+            renderStack();
+            updateSurfaceBanner();
+            
+            document.querySelectorAll('.layer-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    document.querySelectorAll('.layer-chip').forEach(c => {
+                        c.classList.remove('active');
+                        c.style.background = '#F6F4EF';
+                    });
+                    chip.classList.add('active');
+                    chip.style.background = LAYERS[chip.dataset.layer].color;
+                    selectedLayer = chip.dataset.layer;
+                });
+            });
+        }
+        
+        function getLocalData() {
+            const data = localStorage.getItem('layers_data');
+            return data ? JSON.parse(data) : { layers: { urgent: [], on_the_go: [], context: [], buffer: [] } };
+        }
+        
+        function saveLocalData(data) {
+            localStorage.setItem('layers_data', JSON.stringify(data));
+        }
+        
+        function loadDeviceKey() {
+            deviceKey = localStorage.getItem('device_key');
+            if (!deviceKey) {
+                deviceKey = 'key_' + Date.now() + '_' + Math.random().toString(36).substring(7);
+                localStorage.setItem('device_key', deviceKey);
+            }
+        }
+        
+        async function encrypt(data, key) {
+            const encoder = new TextEncoder();
+            const keyMaterial = await crypto.subtle.importKey(
+                'raw',
+                encoder.encode(key),
+                'PBKDF2',
+                false,
+                ['deriveKey']
+            );
+            
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            
+            const cryptoKey = await crypto.subtle.deriveKey(
+                { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+                keyMaterial,
+                { name: 'AES-GCM', length: 256 },
+                false,
+                ['encrypt']
+            );
+            
+            const encrypted = await crypto.subtle.encrypt(
+                { name: 'AES-GCM', iv },
+                cryptoKey,
+                encoder.encode(JSON.stringify(data))
+            );
+            
+            return {
+                encrypted_data: btoa(String.fromCharCode(...new Uint8Array(encrypted))),
+                iv: btoa(String.fromCharCode(...iv)),
+                salt: btoa(String.fromCharCode(...salt))
+            };
+        }
+        
+        async function decrypt(encryptedObj, key) {
+            const salt = Uint8Array.from(atob(encryptedObj.salt), c => c.charCodeAt(0));
+            const iv = Uint8Array.from(atob(encryptedObj.iv), c => c.charCodeAt(0));
+            const encrypted = Uint8Array.from(atob(encryptedObj.encrypted_data), c => c.charCodeAt(0));
+            
+            const encoder = new TextEncoder();
+            const keyMaterial = await crypto.subtle.importKey(
+                'raw',
+                encoder.encode(key),
+                'PBKDF2',
+                false,
+                ['deriveKey']
+            );
+            
+            const cryptoKey = await crypto.subtle.deriveKey(
+                { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+                keyMaterial,
+                { name: 'AES-GCM', length: 256 },
+                false,
+                ['decrypt']
+            );
+            
+            const decrypted = await crypto.subtle.decrypt(
+                { name: 'AES-GCM', iv },
+                cryptoKey,
+                encrypted
+            );
+            
+            const decoder = new TextDecoder();
+            return JSON.parse(decoder.decode(decrypted));
+        }
+        
+        function renderStack() {
+            const data = getLocalData();
+            const notes = data.layers[currentLayer] || [];
+            const container = document.getElementById('stack-container');
+            const emptyState = document.getElementById('empty-state');
+            
+            if (notes.length === 0) {
+                container.style.display = 'none';
+                emptyState.classList.add('active');
+                document.getElementById('empty-blob').style.background = `linear-gradient(135deg, ${LAYERS[currentLayer].color}33, ${LAYERS[currentLayer].color}11)`;
+                return;
+            }
+            
+            container.style.display = 'block';
+            emptyState.classList.remove('active');
+            
+            container.innerHTML = '';
+            
+            const visibleCards = Math.min(notes.length - currentCardIndex, 7);
+            
+            for (let i = 0; i < visibleCards; i++) {
+                const noteIndex = currentCardIndex + i;
+                const note = notes[noteIndex];
+                const card = createCardElement(note, i);
+                container.appendChild(card);
+            }
+        }
+        
+        function createCardElement(note, stackIndex) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.style.transform = `translateY(${stackIndex * 12}px) scale(${1 - stackIndex * 0.05})`;
+            card.style.opacity = `${1 - stackIndex * 0.15}`;
+            card.style.filter = `blur(${stackIndex * 2}px)`;
+            card.style.zIndex = `${100 - stackIndex}`;
+            
+            const layer = LAYERS[note.layer];
+            
+            card.innerHTML = `
+                <div class="card-header">
+                    <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="${layer.color}" stroke-width="2">
+                        ${getLayerIcon(note.layer)}
+                    </svg>
+                    <span class="card-date">${formatDate(note.created_at)}</span>
+                </div>
+                <div class="card-title">${note.title}</div>
+                ${note.content ? `<div class="card-subtitle">${note.content}</div>` : ''}
+                <div class="card-actions">
+                    <button class="card-action-btn btn-done" onclick="markDone(event, ${note.id})">✓ Готово</button>
+                    <button class="card-action-btn btn-later" onclick="moveToLater(event, ${note.id})">↷ Позже</button>
+                </div>
+            `;
+            
+            return card;
+        }
+        
+        function getLayerIcon(layer) {
+            switch(layer) {
+                case 'urgent':
+                    return '<circle cx="12" cy="12" r="3" fill="#FF6B5E"/><circle cx="12" cy="12" r="6" stroke="#FF6B5E" opacity="0.4"/>';
+                case 'on_the_go':
+                    return '<path d="M3 12c0 0 4-4 9-4s9 4 9 4-4 4-9 4-9-4-9-4z"/>';
+                case 'context':
+                    return '<circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="12" cy="16" r="2"/>';
+                case 'buffer':
+                    return '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>';
+                default:
+                    return '';
+            }
+        }
+        
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === 0) return 'Сегодня';
+            if (diffDays === 1) return 'Вчера';
+            if (diffDays < 7) return `${diffDays} дн. назад`;
+            return date.toLocaleDateString('ru-RU');
+        }
+        
+        function switchLayer(layer) {
+            currentLayer = layer;
+            currentCardIndex = 0;
+            
+            document.querySelectorAll('.layer-tab').forEach(tab => {
+                tab.classList.remove('active');
+                const icon = tab.querySelector('svg');
+                icon.setAttribute('stroke', '#8B8F98');
+                if (layer === 'urgent') {
+                    icon.querySelector('circle:first-child').setAttribute('fill', '#8B8F98');
+                }
+            });
+            
+            const activeTab = document.querySelector(`[data-layer="${layer}"]`);
+            activeTab.classList.add('active');
+            const icon = activeTab.querySelector('svg');
+            icon.setAttribute('stroke', LAYERS[layer].color);
+            if (layer === 'urgent') {
+                icon.querySelector('circle:first-child').setAttribute('fill', LAYERS[layer].color);
+            }
+            
+            renderStack();
+            updateSurfaceBanner();
+        }
+        
+        let touchStartY = 0;
+        
+        document.addEventListener('touchstart', (e) => {
+            touchStartY = e.touches[0].clientY;
+        });
+        
+        document.addEventListener('touchend', (e) => {
+            const touchEndY = e.changedTouches[0].clientY;
+            const diffY = touchStartY - touchEndY;
+            
+            if (Math.abs(diffY) > 50) {
+                if (diffY > 0) {
+                    const data = getLocalData();
+                    const notes = data.layers[currentLayer] || [];
+                    if (currentCardIndex < notes.length - 1) {
+                        currentCardIndex++;
+                        renderStack();
+                    }
+                } else {
+                    if (currentCardIndex > 0) {
+                        currentCardIndex--;
+                        renderStack();
+                    }
+                }
+            }
+        });
+        
+        function markDone(event, noteId) {
+            event.stopPropagation();
+            const data = getLocalData();
+            data.layers[currentLayer] = data.layers[currentLayer].filter(n => n.id !== noteId);
+            saveLocalData(data);
+            renderStack();
+            updateSurfaceBanner();
+            showStatus('Отметка завершена');
+        }
+        
+        function moveToLater(event, noteId) {
+            event.stopPropagation();
+            const data = getLocalData();
+            const note = data.layers[currentLayer].find(n => n.id === noteId);
+            
+            if (note) {
+                data.layers[currentLayer] = data.layers[currentLayer].filter(n => n.id !== noteId);
+                note.layer = 'buffer';
+                data.layers.buffer.unshift(note);
+                saveLocalData(data);
+                renderStack();
+                updateSurfaceBanner();
+                showStatus('Перенесено в "Позже"');
+            }
+        }
+        
+        function updateSurfaceBanner() {
+            const data = getLocalData();
+            const urgentNotes = data.layers.urgent || [];
+            const banner = document.getElementById('surface-banner');
+            const text = document.getElementById('surface-text');
+            
+            if (urgentNotes.length > 0 && currentLayer !== 'urgent') {
+                banner.classList.add('active');
+                text.textContent = `На поверхности: ${urgentNotes.length} ${urgentNotes.length === 1 ? 'задача' : 'задач'}`;
+            } else {
+                banner.classList.remove('active');
+            }
+        }
+        
+        function openAddModal() {
+            document.getElementById('add-modal').classList.add('active');
+            document.getElementById('note-title').value = '';
+            document.getElementById('note-content').value = '';
+            selectedLayer = currentLayer;
+            
+            document.querySelectorAll('.layer-chip').forEach(c => {
+                c.classList.remove('active');
+                c.style.background = '#F6F4EF';
+            });
+            const activeChip = document.querySelector(`.layer-chip[data-layer="${currentLayer}"]`);
+            activeChip.classList.add('active');
+            activeChip.style.background = LAYERS[currentLayer].color;
+        }
+        
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.remove('active');
+        }
+        
+        function saveNote() {
+            const title = document.getElementById('note-title').value.trim();
+            const content = document.getElementById('note-content').value.trim();
+            
+            if (!title) {
+                showStatus('Введите заголовок');
+                return;
+            }
+            
+            const data = getLocalData();
+            const newNote = {
+                id: Date.now(),
+                title,
+                content,
+                layer: selectedLayer,
+                created_at: new Date().toISOString()
+            };
+            
+            data.layers[selectedLayer].unshift(newNote);
+            saveLocalData(data);
+            
+            closeAddModal();
+            renderStack();
+            updateSurfaceBanner();
+            showStatus('Сохранено');
+        }
+        
+        function openSettings() {
+            document.getElementById('settings-modal').classList.add('active');
+        }
+        
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.remove('active');
+        }
+        
+        async function createBackup() {
+            try {
+                const data = getLocalData();
+                const encrypted = await encrypt(data, deviceKey);
+                
+                const fileName = `backup_${deviceKey}_${Date.now()}.json`;
+                const blob = new Blob([JSON.stringify(encrypted)], { type: 'application/json' });
+                
+                const response = await fetch(`${SUPABASE_URL}/storage/v1/object/backups/${fileName}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${SUPABASE_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(encrypted)
+                });
+                
+                if (response.ok) {
+                    showStatus('Снимок создан');
+                    closeSettings();
+                } else {
+                    showStatus('Ошибка создания снимка');
+                }
+            } catch (e) {
+                showStatus('Ошибка создания снимка');
+            }
+        }
+        
+        async function openBackupsList() {
+            try {
+                const response = await fetch(`${SUPABASE_URL}/storage/v1/object/list/backups`, {
+                    headers: {
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    }
+                });
+                
+                const files = await response.json();
+                const userBackups = files.filter(f => f.name.includes(deviceKey));
+                
+                const list = document.getElementById('backups-list');
+                
+                if (userBackups.length === 0) {
+                    list.innerHTML = '<p style="text-align: center; color: #8B8F98;">Нет сохраненных снимков</p>';
+                } else {
+                    list.innerHTML = userBackups.map(file => {
+                        const timestamp = file.name.split('_').pop().replace('.json', '');
+                        const date = new Date(parseInt(timestamp)).toLocaleString('ru-RU');
+                        return `
+                            <div class="backup-item">
+                                <div class="backup-date">${date}</div>
+                                <div class="backup-actions">
+                                    <button class="backup-btn" style="background: #35C6A3; color: white;" onclick="restoreBackup('${file.name}')">Восстановить</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+                
+                closeSettings();
+                document.getElementById('backups-modal').classList.add('active');
+            } catch (e) {
+                showStatus('Ошибка загрузки снимков');
+            }
+        }
+        
+        function closeBackupsList() {
+            document.getElementById('backups-modal').classList.remove('active');
+        }
+        
+        async function restoreBackup(fileName) {
+            try {
+                const response = await fetch(`${SUPABASE_URL}/storage/v1/object/backups/${fileName}`, {
+                    headers: {
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    }
+                });
+                
+                const encrypted = await response.json();
+                const decrypted = await decrypt(encrypted, deviceKey);
+                
+                saveLocalData(decrypted);
+                renderStack();
+                updateSurfaceBanner();
+                closeBackupsList();
+                showStatus('Восстановлено');
+            } catch (e) {
+                showStatus('Ошибка восстановления');
+            }
+        }
+        
+        function clearAllData() {
+            if (confirm('Удалить все данные? Это действие нельзя отменить.')) {
+                localStorage.removeItem('layers_data');
+                renderStack();
+                updateSurfaceBanner();
+                closeSettings();
+                showStatus('Данные удалены');
+            }
+        }
+        
+        function showStatus(message) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.classList.add('active');
+            setTimeout(() => {
+                status.classList.remove('active');
+            }, 2000);
+        }
+        
+        init();
+    </script>
+</body>
+</html>
